@@ -244,6 +244,7 @@ svg .grid line{stroke:var(--line)}
   <p class="note" id="reInfo"></p>
   <div class="tblwrap"><table class="data" id="reT"></table></div>
   <div class="more" id="reMore"></div>
+  <div class="sec" id="reP7" hidden></div>
 </section>
 
 <!-- COMMENT LIRE -->
@@ -514,6 +515,16 @@ function terms(q){const n=norm(q).trim();if(!n)return[];return SYN[n]||SYN[n.rep
 const SEARCH=L.map((l,i)=>norm(l[2]+" "+secName(l[0])+" "+grpName(l[0].slice(0,2))+" "+l[0]+" "+l[1]+" "+l[0]+"."+l[1]));
 const SEARCHC=L.map((l,i)=>norm((D.commentaires[i]||[]).map(c=>c[1]).join(" ")));
 let reLim=60,reSensV;
+function reP7(q,t,sens){const el=$("#reP7"),P=D.projet27;if(!el||!P)return;
+  if(!t.length){el.hidden=true;return}
+  const hit=P.comptes.filter(c=>{if(sens==="charge"&&!c[3]&&!c[5])return false;if(sens==="revenu"&&!c[4]&&!c[6])return false;
+    const h=norm(c[2]+" "+c[1]+" "+c[0]+" "+(P.noms.section[c[0]]||""));return t.some(x=>h.includes(x))});
+  el.hidden=false;
+  const num=v=>v?chf(v).replace(" fr.",""):"–",top=hit.sort((a,b)=>Math.max(...[3,4].map(j=>Math.abs(b[j])))-Math.max(...[3,4].map(j=>Math.abs(a[j])))).slice(0,12);
+  el.innerHTML=`<div class="sec-h"><h2>Projet de budget 2027 (non voté, plan MCH2)</h2><p>${hit.length} compte${hit.length>1?"s":""} correspondent. Le projet 2027 suit un nouveau plan comptable : il n'est pas mélangé aux colonnes ci-dessus.</p></div>`+
+   (top.length?`<div class="tblwrap"><table class="data"><thead><tr><th>Service</th><th>Libellé</th><th class="r">Charges 2027</th><th class="r">Revenus 2027</th><th class="r">Charges 2026 (MCH2)</th><th class="r">Revenus 2026 (MCH2)</th></tr></thead><tbody>`+
+   top.map(c=>`<tr><td>${esc(c[0])} ${esc(P.noms.section[c[0]]||"")}</td><td>${esc(c[2])}<div class="code">${esc(c[1])}</div></td><td class="r">${num(c[3])}</td><td class="r">${num(c[4])}</td><td class="r">${num(c[5])}</td><td class="r">${num(c[6])}</td></tr>`).join("")+`</tbody></table></div><p class="more"><button class="btn" id="reP7B">Voir tous les comptes dans l'onglet Projet 2027</button></p>`:`<p class="note">Aucun compte du projet 2027 ne correspond.</p>`);
+  const b=$("#reP7B");if(b)b.onclick=()=>{$("#p7CQ").value=q;openTab("t-p7")}}
 function renderRe(){const q=$("#reQ").value, t=terms(q), dir=$("#reDir").value, sens=reSensV(), wc=$("#reCom").checked;
   const cols=[LC,LB,LP].filter(Boolean);
   let res=[];L.forEach((l,i)=>{if(dir&&l[0][0]!==dir)return;if(sens&&sensOf(l)!==sens)return;if(t.length&&!t.some(x=>SEARCH[i].includes(x)||(wc&&SEARCHC[i].includes(x))))return;res.push(i)});
@@ -521,7 +532,7 @@ function renderRe(){const q=$("#reQ").value, t=terms(q), dir=$("#reDir").value, 
   $("#reInfo").textContent=`${res.length} ligne${res.length>1?"s":""}`+(t.length&&t.join()!==norm(q).trim()?` (recherche élargie à : ${t.join(", ")})`:"")+".";
   $("#reT").innerHTML=`<thead><tr><th>Ligne</th><th>Service</th>${cols.map(c=>`<th class="r">${esc(SNAME(c))}</th>`).join("")}</tr></thead><tbody>`+
     res.slice(0,reLim).map(i=>{const l=L[i];return `<tr class="clk" data-i="${i}"><td>${esc(l[2])}${D.commentaires[i]?'<span class="chip">commenté</span>':""}<div class="code">${l[0]}.${l[1]} · ${sensOf(l)}</div></td><td>${esc(secName(l[0]))}</td>${cols.map(c=>`<td class="r">${chf(val(l,c))}</td>`).join("")}</tr>`}).join("")+"</tbody>";
-  $$("#reT tr.clk").forEach(r=>r.onclick=()=>openLine(+r.dataset.i));
+  $$("#reT tr.clk").forEach(r=>r.onclick=()=>openLine(+r.dataset.i));reP7(q,t,sens);
   $("#reMore").innerHTML=res.length>reLim?`<button class="btn" id="reMoreB">Afficher plus</button><span>${reLim} sur ${res.length}</span>`:"";
   if(res.length>reLim)$("#reMoreB").onclick=()=>{reLim+=100;renderRe()};}
 function initRe(){fillSel($("#reDir"),[["","Tous les dicastères"],...Object.entries(D.directions)]);reSensV=seg("#reSens",()=>{reLim=60;renderRe()});
