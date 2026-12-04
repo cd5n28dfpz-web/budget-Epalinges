@@ -515,15 +515,20 @@ function terms(q){const n=norm(q).trim();if(!n)return[];return SYN[n]||SYN[n.rep
 const SEARCH=L.map((l,i)=>norm(l[2]+" "+secName(l[0])+" "+grpName(l[0].slice(0,2))+" "+l[0]+" "+l[1]+" "+l[0]+"."+l[1]));
 const SEARCHC=L.map((l,i)=>norm((D.commentaires[i]||[]).map(c=>c[1]).join(" ")));
 let reLim=60,reSensV;
+const P7SYN={"traitement":["salaire","traitement","remuneration"],"traitements":["salaire","traitement","remuneration"],"salaires":["salaire"],"charges sociales":["cotisations patronales","charges sociales"]};
 function reP7(q,t,sens){const el=$("#reP7"),P=D.projet27;if(!el||!P)return;
+  // MCH2 renomme des postes (« traitements » devient « salaires ») : on cherche aussi chaque mot, avec ses équivalents MCH2
+  const stop=new Set(["du","de","des","la","le","les","et","en","au","aux","pour","sur","un","une","d","l"]);
+  const mots=norm(q).split(/[^a-z0-9]+/).filter(w=>w.length>1&&!stop.has(w)).map(w=>[...new Set([w.replace(/s$/,""),...(P7SYN[w]||[])])]);
   if(!t.length){el.hidden=true;return}
   const hit=P.comptes.filter(c=>{if(sens==="charge"&&!c[3]&&!c[5])return false;if(sens==="revenu"&&!c[4]&&!c[6])return false;
-    const h=norm(c[2]+" "+c[1]+" "+c[0]+" "+(P.noms.section[c[0]]||""));return t.some(x=>h.includes(x))});
+    const h=norm(c[2]+" "+c[1]+" "+c[0]+" "+(P.noms.section[c[0]]||""));return t.some(x=>h.includes(x))||mots.every(w=>w.some(x=>h.includes(x)))});
   el.hidden=false;
+  const tt=[3,4,5,6].map(j=>hit.reduce((a,c)=>a+c[j],0));
   const num=v=>v?chf(v).replace(" fr.",""):"–",top=hit.sort((a,b)=>Math.max(...[3,4].map(j=>Math.abs(b[j])))-Math.max(...[3,4].map(j=>Math.abs(a[j])))).slice(0,12);
   el.innerHTML=`<div class="sec-h"><h2>Projet de budget 2027 (non voté, plan MCH2)</h2><p>${hit.length} compte${hit.length>1?"s":""} correspondent. Le projet 2027 suit un nouveau plan comptable : il n'est pas mélangé aux colonnes ci-dessus.</p></div>`+
    (top.length?`<div class="tblwrap"><table class="data"><thead><tr><th>Service</th><th>Libellé</th><th class="r">Charges 2027</th><th class="r">Revenus 2027</th><th class="r">Charges 2026 (MCH2)</th><th class="r">Revenus 2026 (MCH2)</th></tr></thead><tbody>`+
-   top.map(c=>`<tr><td>${esc(c[0])} ${esc(P.noms.section[c[0]]||"")}</td><td>${esc(c[2])}<div class="code">${esc(c[1])}</div></td><td class="r">${num(c[3])}</td><td class="r">${num(c[4])}</td><td class="r">${num(c[5])}</td><td class="r">${num(c[6])}</td></tr>`).join("")+`</tbody></table></div><p class="more"><button class="btn" id="reP7B">Voir tous les comptes dans l'onglet Projet 2027</button></p>`:`<p class="note">Aucun compte du projet 2027 ne correspond.</p>`);
+   top.map(c=>`<tr><td>${esc(c[0])} ${esc(P.noms.section[c[0]]||"")}</td><td>${esc(c[2])}<div class="code">${esc(c[1])}</div></td><td class="r">${num(c[3])}</td><td class="r">${num(c[4])}</td><td class="r">${num(c[5])}</td><td class="r">${num(c[6])}</td></tr>`).join("")+`</tbody>${hit.length>top.length?`<tfoot><tr><td colspan="2"><b>Total des ${hit.length} comptes</b></td>${tt.map(v=>`<td class="r"><b>${num(v)}</b></td>`).join("")}</tr></tfoot>`:""}</table></div><p class="more"><button class="btn" id="reP7B">Voir tous les comptes dans l'onglet Projet 2027</button></p>`:`<p class="note">Aucun compte du projet 2027 ne correspond.</p>`);
   const b=$("#reP7B");if(b)b.onclick=()=>{$("#p7CQ").value=q;openTab("t-p7")}}
 function renderRe(){const q=$("#reQ").value, t=terms(q), dir=$("#reDir").value, sens=reSensV(), wc=$("#reCom").checked;
   const cols=[LC,LB,LP].filter(Boolean);
