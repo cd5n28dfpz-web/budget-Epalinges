@@ -71,6 +71,7 @@ select,input[type=search]{background:var(--surface);border:1px solid var(--axis)
 input[type=search]{min-width:0;width:min(360px,100%)}
 label.ctl{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--fg-2);max-width:100%;min-width:0}
 label.ctl select{min-width:0;flex:1 1 auto;width:100%}
+.plab{font-size:11px;font-weight:600;paint-order:stroke;stroke:var(--bg);stroke-width:3px;stroke-linejoin:round}
 .banner{border:1px solid var(--axis);border-left:5px solid var(--accent);background:var(--surface);border-radius:var(--r);padding:12px 16px;margin-bottom:14px;font-size:14px}
 .banner b{font-family:var(--f-display);letter-spacing:.04em;text-transform:uppercase}
 .note{font-size:12.5px;color:var(--muted);margin-top:8px}
@@ -446,7 +447,8 @@ function lineChart(el,data,opt={}){const W=Math.max(300,el.clientWidth||640),H=o
   yrs.forEach(a=>{s+=`<text x="${x(a)}" y="${H-6}" text-anchor="middle">${a}</text>`});
   for(const k of Object.keys(data)){const d=data[k];if(!d.length)continue;const c=cssv(TYPES[k][1]);
     s+=`<path d="${d3.line().x(p=>x(p[0])).y(p=>y(p[1]))(d)}" fill="none" stroke="${c}" stroke-width="2.4" ${TYPES[k][2]?`stroke-dasharray="${TYPES[k][2]}"`:""}/>`;
-    d.forEach(p=>{s+=`<circle cx="${x(p[0])}" cy="${y(p[1])}" r="3.6" fill="${c}"/>`})}
+    d.forEach(p=>{s+=`<circle cx="${x(p[0])}" cy="${y(p[1])}" r="3.6" fill="${c}"/>`;
+      if(opt.labels){const dy=k==="C"||k==="P"?-9:16;s+=`<text class="plab" x="${x(p[0])}" y="${y(p[1])+dy}" text-anchor="middle" fill="${c}">${(p[1]/1e6).toLocaleString("fr-CH",{minimumFractionDigits:1,maximumFractionDigits:1})}</text>`}})}
   const step=x.step();yrs.forEach(a=>{const rows=Object.keys(data).map(k=>{const p=data[k].find(p=>p[0]===a);return p?[TYPES[k][0],f(p[1])]:null}).filter(Boolean);
     s+=`<g class="hit" data-tip="${esc(tipRows(String(a),rows))}"><rect x="${x(a)-step/2}" y="${m.t}" width="${step}" height="${H-m.t-m.b}"/></g>`});
   el.innerHTML=s+"</svg>";}
@@ -699,7 +701,7 @@ function renderDe(){const T=D.dette;if(!T)return;dePR(T);
   const kp=[["Dette brute "+Y,mio(g("dette_brute",Y)),"emprunts à court, moyen et long terme"],["Taux d'endettement net "+Y,g("taux_net",Y).toLocaleString("fr-CH",{minimumFractionDigits:1})+" %","endettement net / revenus fiscaux"],["Intérêts passifs "+Y,mio(T.interets["C"+Y]),"charge d'intérêts des comptes"],["Marge d'autofinancement "+Y,mio(g("marge_autofinancement",Y)),"part des recettes disponible pour investir"]];
   $("#deKpis").innerHTML=kp.map(k=>`<div class="kpi"><div class="k">${esc(k[0])}</div><div class="v num">${esc(k[1])}</div><div class="s">${esc(k[2])}</div></div>`).join("");
   const er=T.emprunts_reels;const pts=Object.keys(er).map(s=>[+s.slice(1),er[s].total,s[0]]);
-  lineChart($("#deChart"),{C:pts.filter(p=>p[2]==="C").map(p=>[p[0],p[1]]),B:pts.filter(p=>p[2]==="B").map(p=>[p[0],p[1]])});
+  lineChart($("#deChart"),{C:pts.filter(p=>p[2]==="C").map(p=>[p[0],p[1]]),B:pts.filter(p=>p[2]==="B").map(p=>[p[0],p[1]])},{labels:true,h:300});
   $("#deLeg").innerHTML=legendHTML()+'<span>Les points « budget » sont des prévisions, y compris les emprunts à renouveler et les nouveaux emprunts envisagés.</span>';
 
   const FL=T.flux,fy=Object.keys(FL).sort((a,b)=>b-a);
